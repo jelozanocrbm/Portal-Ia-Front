@@ -1,0 +1,5 @@
+[
+  { "name": "Amazon Q", "category": "Asistente de código", "description": "Asistente de IA para desarrollo y consultas de AWS.", "allowedUsage": "Código no sensible, documentación interna." },
+  { "name": "Amazon Bedrock", "category": "Plataforma GenAI", "description": "Modelos fundacionales gestionados en AWS.", "allowedUsage": "Casos aprobados por el CoE con datos clasificados como internos." },
+  { "name": "ChatGPT Enterprise", "category": "Asistente general", "description": "Asistente conversacional de propósito general (versión empresarial).", "allowedUsage": "Información pública o interna; prohibido datos de clientes." }
+]
