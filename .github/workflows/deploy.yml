@@ -1,0 +1,67 @@
+name: Deploy frontend
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Necesario para pedir un token OIDC a AWS (no hay Access Keys en ningun lado).
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      STACK_NAME: ${{ vars.STACK_NAME || 'redeban-gobierno-ia' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Generar config.json desde los Outputs del stack del backend
+        run: |
+          out() {
+            aws cloudformation describe-stacks --stack-name "$STACK_NAME" \
+              --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
+          }
+          cat > dist/config.json <<EOF
+          {
+            "apiBaseUrl": "$(out ApiBaseUrl)",
+            "authMode": "cognito",
+            "cognitoUserPoolId": "$(out UserPoolId)",
+            "cognitoClientId": "$(out UserPoolClientId)",
+            "cognitoRegion": "${{ vars.AWS_REGION }}",
+            "agentsCatalogUrl": "/data/agents-catalog.json"
+          }
+          EOF
+          echo "WEB_BUCKET=$(out WebBucketName)" >> "$GITHUB_ENV"
+          echo "CF_ID=$(out CloudFrontDistributionId)" >> "$GITHUB_ENV"
+
+      - name: Publicar en S3
+        run: |
+          # Assets con hash: cache larga. index.html y config.json: sin cache.
+          # data/agents-catalog.json lo escribe la Lambda del catalogo: no se toca.
+          aws s3 sync dist/ "s3://$WEB_BUCKET" --delete \
+            --exclude "data/agents-catalog.json" --exclude "index.html" --exclude "config.json" \
+            --cache-control "public,max-age=31536000,immutable"
+          aws s3 cp dist/index.html "s3://$WEB_BUCKET/index.html" --cache-control "no-cache" --content-type "text/html"
+          aws s3 cp dist/config.json "s3://$WEB_BUCKET/config.json" --cache-control "no-cache" --content-type "application/json"
+
+      - name: Invalidar CloudFront
+        run: aws cloudfront create-invalidation --distribution-id "$CF_ID" --paths "/index.html" "/config.json"

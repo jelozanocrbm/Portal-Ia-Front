@@ -5,9 +5,10 @@
         <router-link to="/" class="brand" aria-label="Redeban - Inicio">
           <RedebanLogo variant="color" :size="26" />
         </router-link>
-        <nav v-if="links.length" class="nav">
+        <nav class="nav">
           <router-link v-for="l in links" :key="l.to" :to="l.to">{{ l.label }}</router-link>
-          <button class="nav-logout" @click="logout">Cerrar sesión</button>
+          <button v-if="logged" class="nav-logout" @click="logout">Cerrar sesión</button>
+          <router-link v-else to="/login">Acceso administradores</router-link>
         </nav>
       </div>
       <div class="header-stripe"></div>
@@ -49,16 +50,19 @@ const ALL_LINKS = [
   { to: "/admin", label: "Administración", section: SECTIONS.ADMIN }
 ];
 
-// Depende de route.fullPath para recalcularse tras login/logout.
+// Dependen de route.fullPath para recalcularse tras login/logout.
 const links = computed(() => {
   void route.fullPath;
-  if (!authService.isAuthenticated()) return [];
   return ALL_LINKS.filter((l) => authService.can(l.section));
+});
+const logged = computed(() => {
+  void route.fullPath;
+  return authService.isAuthenticated();
 });
 
 async function logout() {
   await authService.logout();
-  router.push({ name: "admin-login" });
+  router.push({ name: "home" });
 }
 </script>
 

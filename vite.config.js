@@ -4,6 +4,8 @@ import vue from "@vitejs/plugin-vue";
 
 export default defineConfig({
   plugins: [vue()],
+  // amazon-cognito-identity-js usa `global` (Node); en el navegador equivale a globalThis.
+  define: { global: "globalThis" },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url))

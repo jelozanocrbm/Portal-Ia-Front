@@ -5,6 +5,8 @@
       <p class="sidebar-sub">Panel de Gobierno de IA</p>
       <nav>
         <router-link :to="{ name: 'admin-faqs' }">Gestión de FAQs</router-link>
+        <router-link :to="{ name: 'admin-news' }">Noticias</router-link>
+        <router-link :to="{ name: 'admin-users' }">Usuarios</router-link>
         <router-link :to="{ name: 'admin-submissions' }">Solicitudes</router-link>
       </nav>
       <button class="btn logout" @click="logout">Cerrar sesión</button>
@@ -24,7 +26,7 @@ const router = useRouter();
 
 async function logout() {
   await authService.logout();
-  router.push({ name: "admin-login" });
+  router.push({ name: "home" });
 }
 </script>
 

@@ -1,7 +1,6 @@
-// Cliente HTTP minimal con inyeccion opcional de JWT de Cognito.
+// Cliente HTTP minimal con inyeccion opcional del JWT (Cognito en AWS, token local en desarrollo).
 import { authService } from "./AuthService";
-
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
+import { getConfig } from "@/config";
 
 async function request(path, { method = "GET", body, auth = false } = {}) {
   const headers = { "Content-Type": "application/json" };
@@ -9,7 +8,7 @@ async function request(path, { method = "GET", body, auth = false } = {}) {
     const token = await authService.getToken();
     headers["Authorization"] = `Bearer ${token}`;
   }
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await fetch(`${getConfig().apiBaseUrl}${path}`, {
     method,
     headers,
     body: body ? JSON.stringify(body) : undefined

@@ -1,57 +1,49 @@
 # CoeIA Portal — Frontend
 
 SPA en Vue 3 + Vite del portal de gobierno de IA de Redeban. Idioma: es-CO.
-Consume el backend (repo `coeia-portal-backend`) por HTTP REST y usa Cognito para el panel admin.
+Consume el backend (repo `Portal-Ia-Back`) por HTTP REST y usa Cognito para el login.
 
 ## Estructura
 
 ```
 src/
-  App.vue, main.js
-  router/                    Rutas (publicas y /admin)
-  views/public/              Landing, formularios, FAQ, catalogo de agentes
-  views/admin/               Login, panel de FAQs, visor de solicitudes
-  components/                business/ y shared/
-  schemas/                   Esquemas de formularios y catalogos
-  services/                  http, AuthService, FAQ, Submission, AdminServices, catalogo
-  stores/                    Pinia
-  __tests__/                 Pruebas (Vitest)
-public/                      data/agents-catalog.json, img/
-publish-frontend.sh          Compila y publica en S3 + CloudFront
+  App.vue, main.js, config.js  config.js lee /config.json (AWS) o usa defaults de desarrollo
+  router/                      Rutas
+  views/public/                Landing, formularios, noticias, FAQ, catálogo de agentes
+  views/admin/                 Panel de FAQs, noticias, usuarios y solicitudes
+  services/                    http, AuthService, permissions, FAQ, News, Submission, ...
+  __tests__/                   Pruebas (Vitest)
+.github/workflows/deploy.yml   Despliegue automático a AWS
+publish-frontend.sh            Despliegue manual (alternativa)
 ```
 
-## Desarrollo local
+## Desarrollo local (sin AWS)
+
+1. En `Portal-Ia-Back`: `npm install && npm run dev` (queda en `http://localhost:3001`).
+2. En este repo:
 
 ```
 npm install
-Copy-Item .env.example .env     # PowerShell (en bash: cp .env.example .env)
 npm run dev                     # http://localhost:5173
 ```
 
-Completar `.env` con los valores del stack del backend:
+El portal es público (sin login). Para el panel use "Acceso administradores" con `admin / admin123`.
 
-| Variable | Origen (Output del stack) |
-|---|---|
-| `VITE_API_BASE_URL` | `ApiBaseUrl` |
-| `VITE_COGNITO_USER_POOL_ID` | `UserPoolId` |
-| `VITE_COGNITO_CLIENT_ID` | `UserPoolClientId` |
-| `VITE_COGNITO_REGION` | region del stack |
-| `VITE_AGENTS_CATALOG_URL` | `/data/agents-catalog.json` |
+No hay `.env`. En desarrollo la app apunta sola a `http://localhost:3001` con login local
+(defaults en `src/config.js`). En AWS el despliegue publica un `config.json` generado desde los Outputs del stack.
 
 ## Scripts
 
 - `npm run build` genera `dist/`
-- `npm run preview` sirve el build
 - `npm test` ejecuta Vitest
 - `npm run lint` ejecuta ESLint
 
-## Publicacion
+## Acceso
 
-Requiere el backend ya desplegado. Desde CloudShell, en la raiz de este repo:
+El portal es público para los empleados. Solo `/admin` exige iniciar sesión (Cognito, grupo `Admin`).
+Las reglas están en `src/services/permissions.js`.
 
-```
-STACK=redeban-gobierno-ia bash publish-frontend.sh
-```
+## Publicación
 
-El script lee las salidas del stack, genera `.env`, compila, sincroniza `dist/` con el bucket web
-(sin tocar `data/agents-catalog.json`) e invalida la cache de CloudFront.
+Automática al hacer push a `main`. Configuración y pasos en
+`Portal-Ia-Back/docs/DESPLIEGUE-AWS.md`.
